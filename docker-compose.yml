@@ -1,0 +1,211 @@
+services:
+  reverse-proxy:
+    image: traefik:v3.2
+    container_name: reverse-proxy
+    command:
+      - --api.insecure=true
+      - --providers.docker
+      - --accesslog=true
+      - --accesslog.filepath=/var/log/traefik/access.log
+      - --log.level=DEBUG
+      - --entrypoints.web.address=:80
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik_logs:/var/log/traefik
+    networks: [ sd_net ]
+
+  db-user:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: ds_user
+    ports: [ "5433:5432" ]
+    volumes:
+      - db_user_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL","pg_isready -U postgres -d ds_user" ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [ sd_net ]
+
+  db-auth:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: ds_auth
+    ports: [ "5434:5432" ]
+    volumes:
+      - db_auth_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL","pg_isready -U postgres -d ds_auth" ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [ sd_net ]
+
+  db-device:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: ds_device
+    ports: [ "5435:5432" ]
+    volumes:
+      - db_device_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL","pg_isready -U postgres -d ds_device" ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [ sd_net ]
+
+  # =====================
+  # USER SERVICE
+  # =====================
+  user_service:
+    build:
+      context: .
+      dockerfile: ./user_service/Dockerfile
+    container_name: user_service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-user:5432/ds_user
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: root
+      PORT: 8080
+      SPRING_PROFILES_ACTIVE: docker
+      SPRINGDOC_SWAGGER_UI_CONFIG_URL: /user/v3/api-docs/swagger-config
+      SPRINGDOC_SWAGGER_UI_URLS_0_URL: /user/v3/api-docs
+      SPRINGDOC_SWAGGER_UI_URLS_0_NAME: User Service API
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: "true"
+      JWT_SECRET: carmencarmencarmencarmencarmencarmencarmencarmennn
+      JWT_EXPIRATION: 86400000
+    depends_on:
+      db-user:
+        condition: service_healthy
+    ports:
+      - "8082:8080"
+    networks: [ sd_net ]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=sd_net"
+      - "traefik.http.routers.user.entrypoints=web"
+      - "traefik.http.routers.user.rule=PathPrefix(`/user`)"
+      - "traefik.http.middlewares.user-strip.stripprefix.prefixes=/user"
+      - "traefik.http.routers.user.middlewares=user-strip"
+      - "traefik.http.services.user.loadbalancer.server.port=8080"
+
+
+  # =====================
+  # AUTH SERVICE
+  # =====================
+  auth_service:
+    build:
+      context: .
+      dockerfile: ./auth_service/Dockerfile
+    container_name: auth_service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-auth:5432/ds_auth
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: root
+      PORT: 8080
+      SPRING_PROFILES_ACTIVE: docker
+      SPRINGDOC_SWAGGER_UI_CONFIG_URL: /auth/v3/api-docs/swagger-config
+      SPRINGDOC_SWAGGER_UI_URLS_0_URL: /auth/v3/api-docs
+      SPRINGDOC_SWAGGER_UI_URLS_0_NAME: Auth Service API
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: "true"
+      JWT_SECRET: carmencarmencarmencarmencarmencarmencarmencarmennn
+      JWT_EXPIRATION: 86400000
+    depends_on:
+      db-auth:
+        condition: service_healthy
+    ports:
+      - "8081:8080"
+    networks: [ sd_net ]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=sd_net"
+      - "traefik.http.routers.auth.entrypoints=web"
+      - "traefik.http.routers.auth.rule=PathPrefix(`/auth`)"
+      - "traefik.http.middlewares.auth-strip.stripprefix.prefixes=/auth"
+      - "traefik.http.routers.auth.middlewares=auth-strip"
+      - "traefik.http.services.auth.loadbalancer.server.port=8080"
+
+
+  # =====================
+  # DEVICE SERVICE
+  # =====================
+  device_service:
+    build:
+      context: .
+      dockerfile: ./device_service/Dockerfile
+    container_name: device_service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-device:5432/ds_device
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: root
+      PORT: 8080
+      SPRING_PROFILES_ACTIVE: docker
+      SPRINGDOC_SWAGGER_UI_CONFIG_URL: /device/v3/api-docs/swagger-config
+      SPRINGDOC_SWAGGER_UI_URLS_0_URL: /device/v3/api-docs
+      SPRINGDOC_SWAGGER_UI_URLS_0_NAME: Device Service API
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: "true"
+      JWT_SECRET: carmencarmencarmencarmencarmencarmencarmencarmennn
+      JWT_EXPIRATION: 86400000
+    depends_on:
+      db-device:
+        condition: service_healthy
+    ports:
+      - "8083:8080"
+    networks: [ sd_net ]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=sd_net"
+      - "traefik.http.routers.device.entrypoints=web"
+      - "traefik.http.routers.device.rule=PathPrefix(`/device`)"
+      - "traefik.http.middlewares.device-strip.stripprefix.prefixes=/device"
+      - "traefik.http.routers.device.middlewares=device-strip"
+      - "traefik.http.services.device.loadbalancer.server.port=8080"
+
+  # =====================
+  # FRONTEND
+  # =====================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "5173:80"
+    networks: [ sd_net ]
+    depends_on:
+      - reverse-proxy
+      - auth_service
+      - user_service
+      - device_service
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=sd_net"
+      - "traefik.http.routers.frontend.entrypoints=web"
+      - "traefik.http.routers.frontend.rule=PathPrefix(`/`)"
+      - "traefik.http.services.frontend.loadbalancer.server.port=80"
+
+
+volumes:
+  db_user_data:
+  db_auth_data:
+  db_device_data:
+  traefik_logs:
+
+networks:
+  sd_net:
+    external: true
+    name: sd_net
