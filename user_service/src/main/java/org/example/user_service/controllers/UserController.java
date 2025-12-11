@@ -1,4 +1,3 @@
-
 package org.example.user_service.controllers;
 
 import io.swagger.v3.oas.annotations.Hidden;
@@ -27,24 +26,33 @@ public class UserController {
         this.userService = userService;
     }
 
+    // ==========================
+    // GET ALL USERS
+    // ==========================
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/getAllUsers")
     public ResponseEntity<?> getAllUsers() {
         List<UserResponseDTO> users = userService.getAllUsers().stream()
-                .map(u -> new UserResponseDTO(u.getId(), u.getUsername(), u.getRole().getName()))
+                .map(u -> new UserResponseDTO(u.getId(), u.getUsername(), null)) // rolul e acum în auth_service
                 .collect(Collectors.toList());
         return ResponseEntity.ok(users);
     }
 
+    // ==========================
+    // GET USER BY ID
+    // ==========================
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/getUser/{id}")
     public ResponseEntity<?> getUserById(@PathVariable UUID id) {
         Optional<User> opt = userService.getUserById(id);
         return opt.map(u -> ResponseEntity.ok(
-                        new UserResponseDTO(u.getId(), u.getUsername(), u.getRole().getName())))
+                        new UserResponseDTO(u.getId(), u.getUsername(), null)))
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // ==========================
+    // CREATE USER INTERNAL (folosit de auth_service)
+    // ==========================
     @Hidden
     @PostMapping("/internal")
     public ResponseEntity<UUID> createUserInternal(@RequestBody UserDTO req) {
@@ -52,28 +60,18 @@ public class UserController {
         return ResponseEntity.ok(id);
     }
 
+    // ==========================
+    // GET ROLE (deprecated – rolurile sunt în auth_service)
+    // ==========================
     @Hidden
     @GetMapping("/internal/role/{username}")
-    public ResponseEntity<String> getRoleByUsername(
-            @PathVariable String username) throws Exception {
-        String role = userService.getRoleByUsername(username);
-        return ResponseEntity.ok(role);
+    public ResponseEntity<String> getRoleByUsername(@PathVariable String username) {
+        return ResponseEntity.ok("Role management moved to auth_service");
     }
 
-//    @PreAuthorize("hasRole('ADMIN')")
-//    @PutMapping("/updateUser/{id}")
-//    public ResponseEntity<?> updateUser(@PathVariable UUID id, @RequestBody UserRequestDTO dto) {
-//        try {
-//            Role role = resolveRole(dto.getRole());
-//            User updatedUser = new User(null, dto.getUsername(), role);
-//            User savedUser = userService.updateUser(id, updatedUser);
-//            return ResponseEntity.ok(new UserResponseDTO(savedUser.getId(), savedUser.getUsername(), savedUser.getRole().getName()));
-//        } catch (RuntimeException e) {
-//            return ResponseEntity.notFound().build();
-//        }
-//    }
-
-
+    // ==========================
+    // DELETE USER
+    // ==========================
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/deleteUser/{id}")
     public ResponseEntity<?> deleteUser(@PathVariable UUID id) {
@@ -81,29 +79,27 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
+    // ==========================
+    // UPDATE USER
+    // ==========================
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/updateUser/{id}")
     public ResponseEntity<?> updateUser(@PathVariable UUID id, @RequestBody UserUpdateDTO req) {
-        try{
+        try {
             userService.updateUser(id, req);
             return ResponseEntity.ok("User updated successfully");
-        }catch (RuntimeException e)
-        {
+        } catch (RuntimeException e) {
             return ResponseEntity.status(404).body(e.getMessage());
         }
     }
 
-
-
-    ///A
+    // ==========================
+    // GET USERNAME BY ID (folosit de device_service)
+    // ==========================
     @GetMapping("/getUsernameById/{id}")
     public ResponseEntity<String> getUsernameById(@PathVariable UUID id) {
         return userService.getUserById(id)
                 .map(user -> ResponseEntity.ok(user.getUsername()))
                 .orElse(ResponseEntity.notFound().build());
     }
-
-
-
-
 }

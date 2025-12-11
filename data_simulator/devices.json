@@ -1,0 +1,38 @@
+[
+  {
+    "id": "52e9872c-0b8c-481d-970a-98ea4394f9b8",
+    "name": "TV LG",
+    "maxConsumption": 180.0,
+    "description": "Best TV"
+
+  },
+  {
+    "id": "2d164d43-e88f-459f-8e9a-4d1b8c6a0c2f",
+    "name": "iPhone 14",
+    "maxConsumption": 220.0,
+    "description": "Latest model"
+
+  },
+  {
+    "id": "d91a5e38-d939-4574-a2aa-b7c06c589b2f",
+    "name": "Dyson Airwrap",
+    "maxConsumption": 300.0,
+    "description": "Endless hairstyles"
+
+  },
+  {
+    "id": "dff908e9-44dc-4d1c-8c05-b78ac123b321",
+    "name": "Laptop Lenovo",
+    "maxConsumption": 195.0,
+    "description": "Perfect for school!"
+
+  },
+
+  {
+    "id": "dff908e9-44dc-4d1c-8c05-b78ac123b321",
+    "name": "IPad Mini",
+    "maxConsumption": 145.0,
+    "description": "Great"
+
+  }
+]

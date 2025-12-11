@@ -1,8 +1,8 @@
-package org.example.user_service.config;
+package org.example.auth_service.config;
 
 import jakarta.annotation.PostConstruct;
-import org.example.user_service.entities.Role;
-import org.example.user_service.repositories.RoleRepository;
+import org.example.auth_service.entities.Role;
+import org.example.auth_service.repositories.RoleRepository;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -28,3 +28,4 @@ public class RoleSeeder {
         System.out.println("Roles seeded successfully");
     }
 }
+

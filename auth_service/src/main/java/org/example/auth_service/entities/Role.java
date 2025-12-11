@@ -1,4 +1,5 @@
-package org.example.user_service.entities;
+package org.example.auth_service.entities;
+
 
 import jakarta.persistence.*;
 import lombok.*;

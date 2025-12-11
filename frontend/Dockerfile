@@ -24,6 +24,8 @@ WORKDIR /usr/share/nginx/html
 RUN rm -rf ./*
 COPY --from=build /app/dist .
 
+# ❗ NOU: Copiază fișierul de configurare Nginx custom
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 
 EXPOSE 5173

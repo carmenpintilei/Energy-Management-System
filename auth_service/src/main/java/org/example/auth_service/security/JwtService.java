@@ -20,7 +20,7 @@ public class JwtService {
         return Keys.hmacShaKeyFor(secret.getBytes());
     }
 
-    public String generateToken(String username, String role, UUID userId) {
+    public String generateToken1(String username, String role, UUID userId) {
         return Jwts.builder()
                 .setSubject(username)
                 .claim("role", role)
@@ -30,6 +30,22 @@ public class JwtService {
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
+
+    public String generateToken(String username, String role, UUID userId) {
+        Claims claims = Jwts.claims().setSubject(username);
+
+        // ❗ CRITIC: Rolul trebuie trimis ca un String simplu
+        claims.put("role", role);
+        claims.put("userId", userId.toString());
+
+        return Jwts.builder()
+                .setClaims(claims)
+                .setIssuedAt(new Date(System.currentTimeMillis()))
+                .setExpiration(new Date(System.currentTimeMillis() + 86400000))
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+
 
     public UUID extractUserId(String token) {
         String userId = extractClaims(token).get("userId", String.class);

@@ -9,6 +9,8 @@
         <option value="$PROJECT_DIR$/device_service/pom.xml" />
         <option value="$PROJECT_DIR$/auth_service/pom.xml" />
         <option value="$PROJECT_DIR$/api_gateway/pom.xml" />
+        <option value="$PROJECT_DIR$/monitoring_service/pom.xml" />
+        <option value="$PROJECT_DIR$/data_simulator/pom.xml" />
       </list>
     </option>
     <option name="ignoredFiles">

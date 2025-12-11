@@ -1,15 +1,12 @@
 package org.example.device_service.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.UuidGenerator;
 
-import java.util.HashSet;
-import java.util.Set;
 import java.util.UUID;
+import java.util.Set;
 
 @Entity
 @Table(name = "devices")
@@ -17,6 +14,7 @@ import java.util.UUID;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
+@Builder
 public class Device {
 
     @Id
@@ -32,9 +30,7 @@ public class Device {
 
     private String description;
 
-    @ElementCollection
-    @CollectionTable(name = "device_users", joinColumns = @JoinColumn(name = "device_id"))
-    @Column(name = "user_id")
-    private Set<UUID> userIds = new HashSet<>();
+    @JsonIgnore
+    @OneToMany(mappedBy = "device", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<DeviceMapping> deviceMappings;
 }
-

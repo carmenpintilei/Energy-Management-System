@@ -3,14 +3,14 @@ package org.example.device_service.services;
 import org.example.device_service.dtos.DeviceDTO;
 import org.example.device_service.dtos.DeviceViewDTO;
 import org.example.device_service.entities.Device;
+import org.example.device_service.entities.DeviceMapping;
+import org.example.device_service.entities.UserIds;
+import org.example.device_service.rabbitmq.DeviceEventPublisher;
+import org.example.device_service.repositories.DeviceMappingRepository;
 import org.example.device_service.repositories.DeviceRepository;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
+import org.example.device_service.repositories.UserIdsRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -18,75 +18,44 @@ import java.util.stream.Collectors;
 @Service
 public class DeviceService {
 
-    private final DeviceRepository repo;
-    private final RestTemplate restTemplate=new RestTemplate();
+    private final DeviceRepository deviceRepository;
+    private final UserIdsRepository userIdsRepository;
+    private final DeviceMappingRepository mappingRepository;
+    private final DeviceEventPublisher eventPublisher;
 
-    public DeviceService(DeviceRepository repo) {
-        this.repo = repo;
+    public DeviceService(DeviceRepository deviceRepository,
+                         UserIdsRepository userIdsRepository,
+                         DeviceMappingRepository mappingRepository,
+                         DeviceEventPublisher eventPublisher) {
+        this.deviceRepository = deviceRepository;
+        this.userIdsRepository = userIdsRepository;
+        this.mappingRepository = mappingRepository;
+        this.eventPublisher = eventPublisher;
     }
 
 
-    public List<Device> getAllDevices1() {
-        return repo.findAll();
-    }
 
-    public List<DeviceViewDTO> getAllDevices2() {
-        List<Device> devices = repo.findAll();
-
-        return devices.stream().map(device -> {
-            List<String> usernames = new ArrayList<>();
-
-            for (UUID userId : device.getUserIds()) {
-                try {
-                    // apel prin reverse proxy catre user-service
-                    String username = restTemplate.exchange(
-                            "http://reverse-proxy/user/api/users/getUsernameById/" + userId,
-                            HttpMethod.GET,
-                            null,
-                            String.class
-                    ).getBody();
-
-                    usernames.add(username);
-                } catch (Exception e) {
-                    usernames.add("(user indisponibil)");
-                    System.err.println("Eroare la obtinerea userului pentru device " + device.getId() + ": " + e.getMessage());
-                }
-            }
-
-            return new DeviceViewDTO(
-                    device.getId(),
-                    device.getName(),
-                    device.getDescription(),
-                    device.getMaxConsumption(),
-                    usernames
-            );
-        }).collect(Collectors.toList());
-    }
-
+    @Transactional(readOnly = true)
     public List<DeviceViewDTO> getAllDevices() {
-        List<Device> devices = repo.findAll();
+        List<Device> devices = deviceRepository.findAll();
+
+        List<DeviceMapping> allMappings = mappingRepository.findAll();
+
+        Map<UUID, String> userIdToUsernameMap = userIdsRepository.findAll().stream()
+                .collect(Collectors.toMap(UserIds::getUserId, UserIds::getUsername, (u1, u2) -> u1));
+
 
         return devices.stream().map(device -> {
-            List<String> usernames = new ArrayList<>();
 
-            for (UUID userId : device.getUserIds()) {
-                try {
-                    String url = "http://reverse-proxy/user/api/users/getUsernameById/" + userId;
-                    ResponseEntity<String> response = restTemplate.exchange(
-                            url,
-                            HttpMethod.GET,
-                            new HttpEntity<>(new HttpHeaders()), // fără token
-                            String.class
-                    );
+            List<UUID> assignedUserIds = allMappings.stream()
+                    .filter(m -> m.getDevice().getId().equals(device.getId()))
+                    .map(m -> m.getUser().getUserId()) // Preluăm ID-ul sincronizat
+                    .toList();
 
-                    if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                        usernames.add(response.getBody());
-                    }
-                } catch (Exception e) {
-                    ///usernames.add("(user indisponibil)");
-                    System.err.println("Eroare la userId=" + userId + ": " + e.getMessage());
-                }
-            }
+            List<String> usernames = assignedUserIds.stream()
+                    .map(userIdToUsernameMap::get) // Caută numele în mapă
+                    .filter(Objects::nonNull)
+                    .toList();
 
             return new DeviceViewDTO(
                     device.getId(),
@@ -98,78 +67,143 @@ public class DeviceService {
         }).toList();
     }
 
+
+
     public Optional<Device> getDeviceById(UUID id) {
-        return repo.findById(id);
+        return deviceRepository.findById(id);
     }
 
     public Device createDevice(DeviceDTO dto) {
-        Device d = new Device();
-        d.setName(dto.getName());
-        d.setDescription(dto.getDescription());
-        d.setMaxConsumption(dto.getMaxConsumption());
-        d.setUserIds(new HashSet<>()); // gol la inceput
-        return repo.save(d);
+        Device device = new Device();
+        device.setName(dto.getName());
+        device.setDescription(dto.getDescription());
+        device.setMaxConsumption(dto.getMaxConsumption());
+        return deviceRepository.save(device);
     }
 
     public Device updateDevice(UUID id, DeviceDTO dto) {
-        return repo.findById(id)
+        return deviceRepository.findById(id)
                 .map(existing -> {
                     existing.setName(dto.getName());
                     existing.setDescription(dto.getDescription());
                     existing.setMaxConsumption(dto.getMaxConsumption());
-                    return repo.save(existing);
+                    return deviceRepository.save(existing);
                 })
                 .orElseThrow(() -> new RuntimeException("Device not found"));
     }
 
     public void deleteDevice(UUID id) {
-        repo.deleteById(id);
+        deviceRepository.deleteById(id);
     }
 
 
-    public Device assignDeviceToUser(UUID deviceId, UUID userId) {
-        Device device = repo.findById(deviceId)
+    @Transactional
+    public DeviceMapping assignDeviceToUser(UUID deviceId, UUID userId) {
+        Device device = deviceRepository.findById(deviceId)
                 .orElseThrow(() -> new RuntimeException("Device not found"));
 
-        Set<UUID> users = device.getUserIds();
-        if (users == null) users = new HashSet<>();
+        UserIds user = userIdsRepository.findAll().stream()
+                .filter(u -> u.getUserId().equals(userId))
+                .findFirst()
+                .orElseGet(() -> {
+                    UserIds newUser = new UserIds();
+                    newUser.setUserId(userId);
+                    return userIdsRepository.save(newUser);
+                });
 
-        users.add(userId);
-        device.setUserIds(users);
-        return repo.save(device);
+        boolean exists = mappingRepository.findAll().stream()
+                .anyMatch(m -> m.getDevice().equals(device) && m.getUser().equals(user));
+
+        if (exists)
+            throw new RuntimeException("User already assigned to this device");
+
+        DeviceMapping mapping = DeviceMapping.builder()
+                .device(device)
+                .user(user)
+                .build();
+
+        DeviceMapping saved = mappingRepository.save(mapping);
+
+        // 🔹 Trimitem eveniment RabbitMQ
+        eventPublisher.publishDeviceAssigned(deviceId.toString(), userId.toString());
+
+        return saved;
     }
 
-
-    public Device unassignDeviceFromUser(UUID deviceId, UUID userId) {
-        Device device = repo.findById(deviceId)
-                .orElseThrow(() -> new RuntimeException("Device not found"));
-
-        Set<UUID> users = device.getUserIds();
-        if (users != null) users.remove(userId);
-
-        device.setUserIds(users);
-        return repo.save(device);
-    }
-
-    public List<Device> getDevicesByUserId(UUID userId) {
-        return repo.findAll()
-                .stream()
-                .filter(d -> d.getUserIds() != null && d.getUserIds().contains(userId))
+    @Transactional
+    public void unassignDeviceFromUser(UUID deviceId, UUID userId) {
+        List<DeviceMapping> mappings = mappingRepository.findAll().stream()
+                .filter(m -> m.getDevice().getId().equals(deviceId)
+                        && m.getUser().getUserId().equals(userId))
                 .toList();
+
+        if (mappings.isEmpty())
+            throw new RuntimeException("Mapping not found");
+
+        mappingRepository.deleteAll(mappings);
+
+        eventPublisher.publishDeviceUnassigned(deviceId.toString(), userId.toString());
+    }
+
+
+    public List<Device> getDevicesByUserId1(UUID userId) {
+        return mappingRepository.findAll().stream()
+                .filter(m -> m.getUser().getUserId().equals(userId))
+                .map(DeviceMapping::getDevice)
+                .distinct()
+                .collect(Collectors.toList());
+    }
+
+//    @Transactional(readOnly = true)
+//    public List<DeviceViewDTO> getDevicesByUserId(UUID userId) {
+//
+//        // ✅ PASUL 1: Interogare eficientă: Găsește doar mapările necesare în DB
+//        List<DeviceMapping> mappings = mappingRepository.findByUser_UserId(userId);
+//
+//        // PASUL 2: Mapează și returnează dispozitivele (în memorie, dar pe un set mic de date)
+//        return mappings.stream()
+//                .map(DeviceMapping::getDevice)
+//                .distinct()
+//                .collect(Collectors.toList());
+//    }
+
+
+    @Transactional(readOnly = true)
+    public List<DeviceViewDTO> getDevicesByUserId(UUID userId) {
+
+
+        List<DeviceMapping> userMappings = mappingRepository.findByUser_UserId(userId);
+
+        if (userMappings.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+
+        String currentUsername = userIdsRepository.findByUserId(userId)
+                .map(UserIds::getUsername)
+                .orElse("Unknown User");
+
+        return userMappings.stream()
+                .map(DeviceMapping::getDevice)
+                .distinct()
+                .map(device -> {
+                    return new DeviceViewDTO(
+                            device.getId(),
+                            device.getName(),
+                            device.getDescription(),
+                            device.getMaxConsumption(),
+                            List.of(currentUsername)
+                    );
+                }).toList();
     }
 
     @Transactional
     public void removeUserFromAllDevices(UUID userId) {
-        List<Device> all = repo.findAll();
+        List<DeviceMapping> mappings = mappingRepository.findAll().stream()
+                .filter(m -> m.getUser().getUserId().equals(userId))
+                .toList();
 
-        for (Device device : all) {
-            if (device.getUserIds().contains(userId)) {
-                device.getUserIds().remove(userId);
-                repo.save(device);
-                System.out.println("Removed user " + userId + " from device " + device.getName());
-            }
-        }
+        mappingRepository.deleteAll(mappings);
+        System.out.println("🧹 Removed user " + userId + " from all devices");
     }
-
-
 }

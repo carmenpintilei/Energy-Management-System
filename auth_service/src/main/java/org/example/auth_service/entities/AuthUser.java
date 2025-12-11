@@ -1,10 +1,7 @@
 package org.example.auth_service.entities;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.UuidGenerator;
 import java.util.UUID;
 
@@ -15,16 +12,23 @@ import java.util.UUID;
 @Setter
 @Getter
 public class AuthUser {
-    @Id @GeneratedValue @UuidGenerator
+
+    @Id
+    @GeneratedValue
+    @UuidGenerator
     private UUID id;
 
-    @Column(nullable=false, unique=true)
+    @Column(nullable = false, unique = true)
     private String username;
 
-    @Column(nullable=false)
+    @Column(nullable = false)
     private String password;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
-}
 
+    // 🔹 Legatura cu entitatea Role
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "role_id", nullable = false)
+    private Role role;
+}
