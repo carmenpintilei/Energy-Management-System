@@ -10,7 +10,7 @@ import org.springframework.amqp.support.converter.MessageConverter;
 @Configuration
 public class RabbitConfig {
 
-    public static final String QUEUE_NAME = "sensor.data.queue";
+    public static final String QUEUE_NAME = "load_balancer_queue";
 
     @Bean
     public Queue sensorDataQueue() {

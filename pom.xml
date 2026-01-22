@@ -32,5 +32,9 @@
         <module>auth_service</module>
         <module>user_service</module>
         <module>device_service</module>
+        <module>load_balancing_service</module>
+        <module>monitoring_service</module>
+        <module>websocket_microservice</module>
+        <module>chat_service</module>
     </modules>
 </project>

@@ -4,7 +4,7 @@
 Acest proiect reprezintă o aplicație distribuită construită pe arhitectură microservicii, destinată gestionării dispozitivelor de consum energetic.
 Sistemul permite utilizatorilor să își gestioneze propriile dispozitive, iar administratorilor să gestioneze utilizatorii și dispozitivele din sistem.
 
-Proiect realizat în cadrul cursului „Sisteme Distribuite” — Anul IV, Semestrul I.
+Proiect realizat în cadrul cursului „Sisteme Distribuite" — Anul IV, Semestrul I.
 
 🏗️ Arhitectura sistemului
 
@@ -192,7 +192,6 @@ Rezolvare:
 
 mvn clean package -DskipTests
 docker compose up --build
-
 ❌ Port 80 already allocated
 
 ➡️ Alt proces (ex: IIS, Apache, Skype) folosește portul 80.

@@ -24,8 +24,8 @@ public class SensorReadingProducer {
     private final Random random = new Random();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Value("${simulator.device.id}")
-    private String simulatedDeviceId;
+    @Value("${simulator.device.ids}")
+    private String[] deviceIds;
 
     private final double BASE_LOAD = 5.0;
 
@@ -35,33 +35,36 @@ public class SensorReadingProducer {
 
     @Scheduled(fixedRate = 10000)
     public void sendRandomData() {
-        try {
-            Map<String, Object> data = new HashMap<>();
+        // Generate data for each device
+        for (String deviceId : deviceIds) {
+            try {
+                Map<String, Object> data = new HashMap<>();
 
-            data.put("sensorId", simulatedDeviceId);
-            data.put("timestamp", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+                data.put("sensorId", deviceId);
+                data.put("timestamp", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
 
-            double currentHour = LocalDateTime.now().getHour();
-            double fluctuation = random.nextDouble() * 5.0;
-            double measurement = BASE_LOAD + fluctuation;
+                double currentHour = LocalDateTime.now().getHour();
+                double fluctuation = random.nextDouble() * 5.0;
+                double measurement = BASE_LOAD + fluctuation;
 
-            if (currentHour >= 18 && currentHour <= 22) {
-                measurement += 10.0 + random.nextDouble() * 5;
+                if (currentHour >= 18 && currentHour <= 22) {
+                    measurement += 10.0 + random.nextDouble() * 5;
+                }
+                if (currentHour >= 1 && currentHour <= 6) {
+                    measurement -= 4.0;
+                }
+
+                data.put("measurement", Math.max(0.0, measurement));
+
+                rabbitTemplate.convertAndSend(RabbitConfig.QUEUE_NAME, data);
+
+                System.out.println("[SIMULATOR] Sent message for " + deviceId +
+                        " | " + data.get("timestamp") +
+                        " | Consum: " + String.format("%.2f", data.get("measurement")));
+
+            } catch (Exception e) {
+                System.err.println("[SIMULATOR] Error sending message for " + deviceId + ": " + e.getMessage());
             }
-            if (currentHour >= 1 && currentHour <= 6) {
-                measurement -= 4.0;
-            }
-
-            data.put("measurement", Math.max(0.0, measurement));
-
-            rabbitTemplate.convertAndSend(RabbitConfig.QUEUE_NAME, data);
-
-            System.out.println("Sent message for " + simulatedDeviceId +
-                    " | " + data.get("timestamp") +
-                    " | Consum: " + String.format("%.2f", data.get("measurement")));
-
-        } catch (Exception e) {
-            System.err.println("Eroare la trimiterea mesajului: " + e.getMessage());
         }
     }
 }

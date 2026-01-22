@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { monitoringApi } from "../api/monitoringApi.js";
 import EnergyChart from "./EnergyChart";
+import ChatButton from "../components/ChatButton";
 
 function Devices() {
     const [devices, setDevices] = useState([]);
@@ -250,6 +251,9 @@ function Devices() {
                     )}
                 </div>
             )}
+
+            {/* Chat Button */}
+            <ChatButton />
         </div>
     );
 }

@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { userApi } from "../api/userApi";
 import { useNavigate } from "react-router-dom";
+import AdminChatPanel from "../components/AdminChatPanel";
 
 function AdminUsers() {
     const [users, setUsers] = useState([]);
     const [error, setError] = useState("");
     const [editingUser, setEditingUser] = useState(null);
     const [editData, setEditData] = useState({ username: "", role: "" });
+    const [chatUser, setChatUser] = useState(null); // Track which user's chat is open
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -255,6 +257,19 @@ function AdminUsers() {
                                         ✏️ Editeaza
                                     </button>
                                     <button
+                                        onClick={() => setChatUser({ id: u.id, username: u.username })}
+                                        style={{
+                                            backgroundColor: "#3b82f6",
+                                            color: "white",
+                                            border: "none",
+                                            borderRadius: "6px",
+                                            padding: "8px 14px",
+                                            cursor: "pointer",
+                                        }}
+                                    >
+                                        💬 Chat
+                                    </button>
+                                    <button
                                         onClick={() => handleDelete(u.id)}
                                         style={{
                                             backgroundColor: "#dc2626",
@@ -273,6 +288,30 @@ function AdminUsers() {
                     </div>
                 ))}
             </div>
+
+            {/* Admin Chat Panel */}
+            {chatUser && (
+                <>
+                    {/* Overlay */}
+                    <div
+                        onClick={() => setChatUser(null)}
+                        style={{
+                            position: 'fixed',
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            backgroundColor: 'rgba(0,0,0,0.5)',
+                            zIndex: 999
+                        }}
+                    />
+                    <AdminChatPanel
+                        userId={chatUser.id}
+                        username={chatUser.username}
+                        onClose={() => setChatUser(null)}
+                    />
+                </>
+            )}
         </div>
     );
 }

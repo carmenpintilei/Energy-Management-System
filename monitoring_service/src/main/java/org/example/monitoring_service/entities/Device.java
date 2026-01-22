@@ -18,8 +18,11 @@ import java.util.UUID;
 @Getter
 public class Device {
 
-
     @Id
     private UUID deviceId;
+
+    private String name;
+
+    private Double maxConsumption;
 
 }

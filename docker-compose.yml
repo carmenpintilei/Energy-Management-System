@@ -65,6 +65,22 @@ services:
       retries: 20
     networks: [ sd_net ]
 
+  db_chat:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ds_chat
+    ports: [ "5438:5432" ]
+    volumes:
+      - db_chat_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL","pg_isready -U postgres -d ds_chat" ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [ sd_net ]
+
     # =====================
     # RABBITMQ
     # =====================
@@ -73,10 +89,30 @@ services:
     container_name: rabbitmq
     ports:
       - "5672:5672"     # port pentru aplicații
-      - "15672:15672"   # port pentru interfața web
+      - "45672:15672"   # port pentru interfața web
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
+    networks: [ sd_net ]
+
+
+  # =====================
+  # LOAD BALANCING SERVICE
+  # =====================
+  load_balancing_service:
+    build:
+      context: .
+      dockerfile: ./load_balancing_service/Dockerfile
+    container_name: load_balancing_service
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      rabbitmq:
+        condition: service_started
     networks: [ sd_net ]
 
 
@@ -230,26 +266,23 @@ services:
     networks: [ sd_net ]
 
   # =====================
-  # MONITORING SERVICE
+  # MONITORING SERVICE REPLICAS
   # =====================
-  monitoring_service:
+  monitoring_service_1:
     build:
       context: .
       dockerfile: ./monitoring_service/Dockerfile
-    container_name: monitoring_service
+    container_name: monitoring_service_1
     environment:
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_PORT: 5672
       SPRING_DATASOURCE_URL: jdbc:postgresql://db-monitoring:5432/ds_monitoring
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: root
+      MONITORING_QUEUE: ingestion-queue-1
       PORT: 8080
       SPRING_PROFILES_ACTIVE: docker
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
-
-      SPRINGDOC_SWAGGER_UI_CONFIG_URL: /monitor/v3/api-docs/swagger-config
-      SPRINGDOC_SWAGGER_UI_URLS_0_URL: /monitor/v3/api-docs
-      SPRINGDOC_SWAGGER_UI_URLS_0_NAME: Monitoring Service API
 
     depends_on:
       db-monitoring:
@@ -257,21 +290,111 @@ services:
       rabbitmq:
         condition: service_started
 
-    ports:
-      - "8084:8080"
+    networks: [ sd_net ]
+
+  monitoring_service_2:
+    build:
+      context: .
+      dockerfile: ./monitoring_service/Dockerfile
+    container_name: monitoring_service_2
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-monitoring:5432/ds_monitoring
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: root
+      MONITORING_QUEUE: ingestion-queue-2
+      PORT: 8080
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+
+    depends_on:
+      db-monitoring:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
 
     networks: [ sd_net ]
 
-    labels:
-      - "traefik.enable=true"
-      - "traefik.docker.network=sd_net"
+  monitoring_service_3:
+    build:
+      context: .
+      dockerfile: ./monitoring_service/Dockerfile
+    container_name: monitoring_service_3
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-monitoring:5432/ds_monitoring
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: root
+      MONITORING_QUEUE: ingestion-queue-3
+      PORT: 8080
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
 
-      # SINGURUL PREFIX EXTERN: /monitor/**
-      - "traefik.http.routers.monitoring.entrypoints=web"
-      - "traefik.http.routers.monitoring.rule=PathPrefix(`/monitor`)"
-      - "traefik.http.middlewares.monitoring-strip.stripprefix.prefixes=/monitor"
-      - "traefik.http.routers.monitoring.middlewares=monitoring-strip"
-      - "traefik.http.services.monitoring-service.loadbalancer.server.port=8080"
+    depends_on:
+      db-monitoring:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+
+    networks: [ sd_net ]
+
+
+  # =====================
+  # WEBSOCKET MICROSERVICE
+  # =====================
+  websocket_microservice:
+    build:
+      context: .
+      dockerfile: ./websocket_microservice/Dockerfile
+    container_name: websocket_microservice
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      JWT_SECRET: carmencarmencarmencarmencarmencarmencarmencarmennn
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      rabbitmq:
+        condition: service_started
+    ports:
+      - "8087:8080"
+    networks: [ sd_net ]
+
+
+  # =====================
+  # CHAT MICROSERVICE
+  # =====================
+  chat_service:
+    build:
+      context: .
+      dockerfile: ./chat_service/Dockerfile
+    container_name: chat_service
+    env_file:
+      - .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db_chat:5432/ds_chat
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      JWT_SECRET: carmencarmencarmencarmencarmencarmencarmencarmennn
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    depends_on:
+      db_chat:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+    ports:
+      - "8088:8080"
+    networks: [ sd_net ]
+
 
   # =====================
   # FRONTEND
@@ -289,7 +412,9 @@ services:
       - auth_service
       - user_service
       - device_service
-      - monitoring_service
+      - monitoring_service_1
+      - monitoring_service_2
+      - monitoring_service_3
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=sd_net"
@@ -302,6 +427,7 @@ volumes:
   db_user_data:
   db_auth_data:
   db_device_data:
+  db_chat_data:
   traefik_logs:
   db_monitoring_data:
 

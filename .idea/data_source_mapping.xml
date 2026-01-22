@@ -6,6 +6,7 @@
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/104024a3-e751-40d3-a823-c1cf2de39e4e/console_2.sql" value="104024a3-e751-40d3-a823-c1cf2de39e4e" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/104024a3-e751-40d3-a823-c1cf2de39e4e/console_3.sql" value="104024a3-e751-40d3-a823-c1cf2de39e4e" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/104024a3-e751-40d3-a823-c1cf2de39e4e/console_4.sql" value="104024a3-e751-40d3-a823-c1cf2de39e4e" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/104024a3-e751-40d3-a823-c1cf2de39e4e/console_5.sql" value="104024a3-e751-40d3-a823-c1cf2de39e4e" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc/console.sql" value="69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc/console_1.sql" value="69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc/console_2.sql" value="69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc" />
@@ -14,9 +15,12 @@
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc/console_5.sql" value="69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc/console_6.sql" value="69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc/console_7.sql" value="69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc/console_8.sql" value="69ba09cf-9b9c-4d43-a0a0-70ebab51f3dc" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/6cb2f0e3-9ba1-444b-a523-d79aaa17042a/console.sql" value="6cb2f0e3-9ba1-444b-a523-d79aaa17042a" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/6cb2f0e3-9ba1-444b-a523-d79aaa17042a/console_1.sql" value="6cb2f0e3-9ba1-444b-a523-d79aaa17042a" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/6cb2f0e3-9ba1-444b-a523-d79aaa17042a/console_2.sql" value="6cb2f0e3-9ba1-444b-a523-d79aaa17042a" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/6cb2f0e3-9ba1-444b-a523-d79aaa17042a/console_3.sql" value="6cb2f0e3-9ba1-444b-a523-d79aaa17042a" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/6cb2f0e3-9ba1-444b-a523-d79aaa17042a/console_4.sql" value="6cb2f0e3-9ba1-444b-a523-d79aaa17042a" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/b7d125f8-daaf-4e42-8317-ff39fe995f6f/console.sql" value="b7d125f8-daaf-4e42-8317-ff39fe995f6f" />
   </component>
 </project>

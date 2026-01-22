@@ -11,6 +11,9 @@
         <option value="$PROJECT_DIR$/api_gateway/pom.xml" />
         <option value="$PROJECT_DIR$/monitoring_service/pom.xml" />
         <option value="$PROJECT_DIR$/data_simulator/pom.xml" />
+        <option value="$PROJECT_DIR$/load_balancing_service/pom.xml" />
+        <option value="$PROJECT_DIR$/websocket_microservice/pom.xml" />
+        <option value="$PROJECT_DIR$/chat_service/pom.xml" />
       </list>
     </option>
     <option name="ignoredFiles">

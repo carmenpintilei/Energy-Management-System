@@ -1,33 +1,18 @@
 package org.example.monitoring_service.rabbitmq.events;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.io.Serializable;
 import java.util.UUID;
 
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class DeviceEvent implements Serializable {
-    private static final long serialVersionUID = 1L;
-
+    private String eventType; // DEVICE_CREATED, DEVICE_UPDATED, DEVICE_DELETED
     private UUID deviceId;
     private String name;
     private Double maxConsumption;
-    private String eventType; // Ex: "DEVICE_CREATED", "DEVICE_UPDATED", "DEVICE_DELETED"
-
-    public DeviceEvent() {}
-
-    // Asigurați-vă că includeți Getters & Setters pentru toate câmpurile
-    public UUID getDeviceId() { return deviceId; }
-    public void setDeviceId(UUID deviceId) { this.deviceId = deviceId; }
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
-    public Double getMaxConsumption() { return maxConsumption; }
-    public void setMaxConsumption(Double maxConsumption) { this.maxConsumption = maxConsumption; }
-    public String getEventType() { return eventType; }
-    public void setEventType(String eventType) { this.eventType = eventType; }
-
-    @Override
-    public String toString() {
-        return "DeviceEvent{" +
-                "deviceId=" + deviceId +
-                ", eventType='" + eventType + '\'' +
-                '}';
-    }
 }

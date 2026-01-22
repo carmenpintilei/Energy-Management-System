@@ -24,16 +24,14 @@ public class DeviceService {
     private final DeviceEventPublisher eventPublisher;
 
     public DeviceService(DeviceRepository deviceRepository,
-                         UserIdsRepository userIdsRepository,
-                         DeviceMappingRepository mappingRepository,
-                         DeviceEventPublisher eventPublisher) {
+            UserIdsRepository userIdsRepository,
+            DeviceMappingRepository mappingRepository,
+            DeviceEventPublisher eventPublisher) {
         this.deviceRepository = deviceRepository;
         this.userIdsRepository = userIdsRepository;
         this.mappingRepository = mappingRepository;
         this.eventPublisher = eventPublisher;
     }
-
-
 
     @Transactional(readOnly = true)
     public List<DeviceViewDTO> getAllDevices() {
@@ -43,7 +41,6 @@ public class DeviceService {
 
         Map<UUID, String> userIdToUsernameMap = userIdsRepository.findAll().stream()
                 .collect(Collectors.toMap(UserIds::getUserId, UserIds::getUsername, (u1, u2) -> u1));
-
 
         return devices.stream().map(device -> {
 
@@ -62,12 +59,9 @@ public class DeviceService {
                     device.getName(),
                     device.getDescription(),
                     device.getMaxConsumption(),
-                    usernames
-            );
+                    usernames);
         }).toList();
     }
-
-
 
     public Optional<Device> getDeviceById(UUID id) {
         return deviceRepository.findById(id);
@@ -78,7 +72,12 @@ public class DeviceService {
         device.setName(dto.getName());
         device.setDescription(dto.getDescription());
         device.setMaxConsumption(dto.getMaxConsumption());
-        return deviceRepository.save(device);
+        Device saved = deviceRepository.save(device);
+
+        // Publish DEVICE_CREATED event for synchronization
+        eventPublisher.publishDeviceCreated(saved.getId(), saved.getName(), saved.getMaxConsumption());
+
+        return saved;
     }
 
     public Device updateDevice(UUID id, DeviceDTO dto) {
@@ -87,15 +86,23 @@ public class DeviceService {
                     existing.setName(dto.getName());
                     existing.setDescription(dto.getDescription());
                     existing.setMaxConsumption(dto.getMaxConsumption());
-                    return deviceRepository.save(existing);
+                    Device updated = deviceRepository.save(existing);
+
+                    // Publish DEVICE_UPDATED event for synchronization
+                    eventPublisher.publishDeviceUpdated(updated.getId(), updated.getName(),
+                            updated.getMaxConsumption());
+
+                    return updated;
                 })
                 .orElseThrow(() -> new RuntimeException("Device not found"));
     }
 
     public void deleteDevice(UUID id) {
+        // Publish DEVICE_DELETED event before deletion
+        eventPublisher.publishDeviceDeleted(id);
+
         deviceRepository.deleteById(id);
     }
-
 
     @Transactional
     public DeviceMapping assignDeviceToUser(UUID deviceId, UUID userId) {
@@ -125,7 +132,8 @@ public class DeviceService {
         DeviceMapping saved = mappingRepository.save(mapping);
 
         // 🔹 Trimitem eveniment RabbitMQ
-        eventPublisher.publishDeviceAssigned(deviceId.toString(), userId.toString());
+        /// eventPublisher.publishDeviceAssigned(deviceId.toString(),
+        // userId.toString());
 
         return saved;
     }
@@ -142,9 +150,9 @@ public class DeviceService {
 
         mappingRepository.deleteAll(mappings);
 
-        eventPublisher.publishDeviceUnassigned(deviceId.toString(), userId.toString());
+        /// eventPublisher.publishDeviceUnassigned(deviceId.toString(),
+        /// userId.toString());
     }
-
 
     public List<Device> getDevicesByUserId1(UUID userId) {
         return mappingRepository.findAll().stream()
@@ -154,30 +162,28 @@ public class DeviceService {
                 .collect(Collectors.toList());
     }
 
-//    @Transactional(readOnly = true)
-//    public List<DeviceViewDTO> getDevicesByUserId(UUID userId) {
-//
-//        // ✅ PASUL 1: Interogare eficientă: Găsește doar mapările necesare în DB
-//        List<DeviceMapping> mappings = mappingRepository.findByUser_UserId(userId);
-//
-//        // PASUL 2: Mapează și returnează dispozitivele (în memorie, dar pe un set mic de date)
-//        return mappings.stream()
-//                .map(DeviceMapping::getDevice)
-//                .distinct()
-//                .collect(Collectors.toList());
-//    }
-
+    // @Transactional(readOnly = true)
+    // public List<DeviceViewDTO> getDevicesByUserId(UUID userId) {
+    //
+    // // ✅ PASUL 1: Interogare eficientă: Găsește doar mapările necesare în DB
+    // List<DeviceMapping> mappings = mappingRepository.findByUser_UserId(userId);
+    //
+    // // PASUL 2: Mapează și returnează dispozitivele (în memorie, dar pe un set
+    // mic de date)
+    // return mappings.stream()
+    // .map(DeviceMapping::getDevice)
+    // .distinct()
+    // .collect(Collectors.toList());
+    // }
 
     @Transactional(readOnly = true)
     public List<DeviceViewDTO> getDevicesByUserId(UUID userId) {
-
 
         List<DeviceMapping> userMappings = mappingRepository.findByUser_UserId(userId);
 
         if (userMappings.isEmpty()) {
             return Collections.emptyList();
         }
-
 
         String currentUsername = userIdsRepository.findByUserId(userId)
                 .map(UserIds::getUsername)
@@ -192,8 +198,7 @@ public class DeviceService {
                             device.getName(),
                             device.getDescription(),
                             device.getMaxConsumption(),
-                            List.of(currentUsername)
-                    );
+                            List.of(currentUsername));
                 }).toList();
     }
 
